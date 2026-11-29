@@ -291,7 +291,8 @@ checkpoints (full test set, or `annexes/geometry/`), not from the `R_at_1` colum
     Because accuracy from colour to name is already at the level of a memorising lookup table,
     we compared 34 models across rounds 8, 11, 14, 15, 16, 20, 21, and 22 directly against
     held-out human answers within small RGB tolerance windows (4, 8, and 16 units per channel),
-    using a random split of people into two halves as a noise reference. Changing the
+    using a fixed split of held-out test answers into two balanced halves (within each name)
+    as a noise reference. Changing the
     name-to-colour loss weight (0.1, 1, or 10) moves neither probabilities nor accuracy under
     AdamW or plain SGD at 96 and 797 names, while turning it off shifts each name's colour
     region 18 to 25 RGB units away from people. Conversely, turning colour-to-name off

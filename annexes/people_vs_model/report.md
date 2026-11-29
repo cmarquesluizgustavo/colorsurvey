@@ -32,7 +32,7 @@ We built a new annex that compares the models with the people who answered the s
   - **Name to colour, difference.** For each name, how different the model's spread of colours is from the spread of colours people gave that name.
   - **Centre distance.** How far, in RGB units, the middle of the model's colour region for a name sits from the middle of people's.
   - **AUC.** For each name, how well the model separates colours people called by that name from colours they didn't. 1 is perfect and 0.5 is chance.
-- **A noise reference.** We split the people randomly into two halves and compared one half with the other. That shows how much people disagree with themselves by chance. A model that matched people perfectly would score about half of that number, because it is compared with all the people, not with a noisy half.
+- **A noise reference.** We split the held-out test answers evenly into two halves using a fixed shuffle within each colour name (splitting individual answers, not participants) and compared one half with the other. That shows how much answers disagree with each other by chance. A model that matched people perfectly would score about half of that number, because it is compared with all the test answers, not with a noisy half.
 - **Running it.** The jobs ran on the cluster, one job per model. After waiting about a day for free slots, all 20 finished without errors.
 
 ## Results (tolerance 8; tolerances 4 and 16 give the same ranking)
@@ -45,18 +45,18 @@ We built a new annex that compares the models with the people who answered the s
 | Weight 0.1, 1 or 10 | 0.485 | 0.117 to 0.125 | 0.206 to 0.216 | 3 to 5 RGB units |
 | People halves (noise) | | 0.197 | 0.344 | |
 
-- **Weight 0 vs any positive weight.** With the name-to-colour part switched off, the model's colour region for each name is about as different from people's as two random halves of people are from each other (0.32 to 0.36, against 0.344). It is also shifted 18 to 25 units away from where people put it. Any positive weight fixes this: the difference drops to about 0.21 and the shift to 3 to 5 units.
+- **Weight 0 vs any positive weight.** With the name-to-colour part switched off, the model's colour region for each name is about as different from people's as two halves of the test answers are from each other (0.32 to 0.36, against 0.344). It is also shifted 18 to 25 units away from where people put it. Any positive weight fixes this: the difference drops to about 0.21 and the shift to 3 to 5 units.
 - **Small vs large weights.** A weight of 0.1 already gets the whole improvement. Raising it to 10 adds nothing.
 - **Accuracy.** Colour to name, and therefore accuracy, is the same at every weight.
 
 So hypotheses 2 and 3 hold: accuracy is stuck at its ceiling, and the weight's effect lies in the direction accuracy doesn't measure.
 
-Hypothesis 1 (AdamW cancels the weight) is only partly supported. Turning the term off clearly changes the model, so the weight is not simply cancelled. Any amount from 0.1 to 10 gives the same result. That could be because AdamW evens out the size of the push, or simply because a small push is already enough. These results can't tell the two apart. A run with plain SGD, which doesn't rescale updates, is still the experiment that would separate them.
+Hypothesis 1 (AdamW cancels the weight) was only partly supported after Round 14. Turning the term off clearly changes the model, so the weight is not simply cancelled. Any amount from 0.1 to 10 gives the same result. That could be because AdamW evens out the size of the push, or simply because a small push is already enough. Round 14 alone couldn't tell the two apart, so a run with plain SGD (which doesn't rescale updates) was needed to separate them — Section 6 below reports that completed follow-up (Rounds 19 to 21) and rules out AdamW rescaling.
 
 ### 2. The models' probabilities match people much better than their top answer
 
 - With full probabilities, the best models differ from people by about 0.12.
-- With only their top answer, they differ by 0.47. That is worse even than two halves of people (0.197).
+- With only their top answer, they differ by 0.47. That is worse even than two halves of the test answers (0.197).
 
 At many colours people split between several names, and the model's probabilities reproduce that split. So the less likely answers in the model's output carry real information about how people disagree.
 
@@ -64,7 +64,7 @@ At many colours people split between several names, and the model's probabilitie
 
 - **96 names.**
   - Colour to name scores 0.113 to 0.126. A perfect model would score about 0.10, half of the halves' 0.197.
-  - The models pick the same top name as people 90 to 91.5% of the time. Two halves of people agree with each other only 85% of the time.
+  - The models pick the same top name as people 90 to 91.5% of the time. The two answer halves agree with each other only 85% of the time.
   - At tolerance 16, the best model scores 0.053, below the halves (0.085) and close to the perfect-model level (about 0.043).
 - **14 names.** The prototype model is best on every measure:
 
@@ -85,7 +85,7 @@ At many colours people split between several names, and the model's probabilitie
 
 **Name to colour: how far the model's colour region is from people's** (0 means identical; tolerance 8).
 
-- "People halves" is the difference between two random halves of the test answers.
+- "People halves" is the difference between the two fixed halves of the test answers.
 - "Floor" is half of that: roughly where a perfect model would land.
 - A model near the floor is as good as we can measure. A model above the halves is worse than random noise.
 
@@ -121,7 +121,7 @@ At many colours people split between several names, and the model's probabilitie
 
 - **The best model on common names.** It sits right at the floor, for example green 0.051 against a floor of 0.054. You can't ask for better with this data.
 - **The best model on rare names.** It is between the floor and the halves, for example ochre 0.366, with a floor of 0.273 and halves of 0.547. It's good, but there is still some room left for these names.
-- **The weight-0 model on common names.** It is about twice as far from people as two random halves are from each other (green 0.264 against 0.108), and its regions sit 7 to 23 units off.
+- **The weight-0 model on common names.** It is about twice as far from people as the two halves of test answers are from each other (green 0.264 against 0.108), and its regions sit 7 to 23 units off.
 - **The weight-0 model on rare names.** It looks "about as good as the halves" only because the halves are very noisy there. Its regions are still 12 to 36 units off.
 
 "Half of the halves' number" is a rule of thumb that comes from how sampling noise grows as samples get smaller. The floor has not been measured directly. All 96 names, for all 20 models, are in per_name.csv.
@@ -144,4 +144,4 @@ At many colours people split between several names, and the model's probabilitie
 
 Accuracy didn't change with the name-to-colour weight because accuracy only measures colour to name, and every model already sits at the ceiling the survey's disagreement allows. The weight does matter: without it, each name's colour region drifts away from people, while even a small weight (0.1) anchors it and gives the best cluster separation and log-loss. Plain SGD behaves just like AdamW at both 96 and 797 names, ruling out optimizer step rescaling as the cause. Training on name-to-colour alone flips the failure: colour regions stay accurate, while colour-to-name accuracy drops from 0.485 to 0.042–0.083. Both directions need each other, and the best prototype models match people almost as closely as the noise in the data allows.
 
-The code, the tables (`summary.csv` and `per_name.csv`, covering 34 models across rounds 8, 11, 14, 15, 16, 20, 21, and 22), and the figures are in [annexes/people_vs_model](annexes/people_vs_model).
+The code, the tables (`summary.csv` and `per_name.csv`, covering 34 models across rounds 8, 11, 14, 15, 16, 20, 21, and 22), and the figures are in [annexes/people_vs_model](.).
